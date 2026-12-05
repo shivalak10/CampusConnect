@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CampusConnect</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1e2433;--mu:#6b7280;--bd:#e3e6ee;--pr:#4f46e5;--ok:#16a34a;--no:#dc2626;--tg:#eef0ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1220;--card:#181c2e;--tx:#e8eaf3;--mu:#9aa3b8;--bd:#2a3047;--pr:#818cf8;--tg:#242a45;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1220;--card:#181c2e;--tx:#e8eaf3;--mu:#9aa3b8;--bd:#2a3047;--pr:#818cf8;--tg:#242a45;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--card)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:8px;padding:10px 14px}
+header h1{font-size:17px;margin:0;flex:1;color:var(--pr)}
+main{max-width:760px;margin:0 auto;padding:14px 14px 90px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav a{flex:1;text-align:center;padding:7px 2px;font-size:11px;color:var(--mu);cursor:pointer}
+nav a b{display:block;font-size:19px;font-weight:400}
+nav a.on{color:var(--pr);font-weight:600}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:0 0 10px}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);font:inherit;margin:4px 0}
+input[type=checkbox]{width:auto}
+.b{background:var(--pr);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+.b.s{background:transparent;color:var(--pr);border:1px solid var(--pr)}.b.d{background:var(--no)}.b.o{background:var(--ok)}
+.t{display:inline-block;background:var(--tg);color:var(--pr);border-radius:20px;padding:1px 9px;font-size:12px;margin:2px 3px 2px 0}
+.t.ok{background:#dcfce7;color:#166534}.t.no{background:#fee2e2;color:#991b1b}
+.r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.m{color:var(--mu);font-size:13px}
+.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin:4px 0}.bar i{display:block;height:100%;background:var(--ok)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:#111827;color:#fff;padding:10px 16px;border-radius:10px;z-index:20;max-width:90%}
+.toast.e{background:var(--no)}
+a{color:var(--pr)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const id=()=>Math.random().toString(36).slice(2,9);
+const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+const hp=s=>{let h=5381;for(const c of s)h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};// demo-only hash
+const CATS=['Web','AI/ML','Mobile','Cybersecurity','IoT','Other'],ICAT=['ID card','Electronics','Books','Keys','Wallet','Clothing','Bottle','Other'],LOCS=['Library','Block 32','Block 34','Uni Mall','Hostel area','Ground','Mess','Other'],ECAT=['Hackathon','Technical','Cultural','Sports','Workshop','Club Activity','Co-curricular'],ROLES=['Developer','Designer','Researcher','Tester','Other'],BR=['CSE','IT','ECE','ME','BCA','MCA','BBA','Other'];
+const opts=(a,sel,all)=>(all?`<option value="">${all}</option>`:'')+a.map(x=>`<option${x===sel?' selected':''}>${x}</option>`).join('');
+const T=(s,m)=>`<span class="t ${m||''}">${esc(s)}</span>`;
+const tags=a=>a.map(x=>T(x)).join('');
+const parse=s=>[...new Set(String(s||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean))];
+
+function seed(){
+ const p1=hp('student123');
+ const M=(n,e,br,y,sk,role)=>({id:id(),name:n,email:e+'@cc.test',pw:role?hp('admin123'):p1,role:role||'student',branch:br,year:y,bio:br+' student. Open to build cool things.',skills:sk,avail:'open',gh:''});
+ const [ad,aa,di,ka,an,ro,ar]=[M('Campus Admin','admin','Other',4,[],'admin'),M('Aarav Mehta','aarav','CSE',2,['react','node','mongodb']),M('Diya Sharma','diya','CSE',3,['python','ml','pandas']),M('Kabir Singh','kabir','IT',2,['figma','css','react']),M('Ananya Reddy','ananya','ECE',3,['arduino','iot','c++']),M('Rohan Verma','rohan','BCA',1,['html','css','networking']),M('Arjun Das','arjun','IT',3,['linux','networking','python'])];
+ const P=(o,t,d,c,sk,sz,s,m=[],h='')=>({id:id(),title:t,desc:d,cat:c,skills:sk,size:sz,status:s,owner:o.id,hack:h,members:[{u:o.id,role:'Owner'},...m.map(x=>({u:x[0].id,role:x[1]}))]});
+ const ps=[P(aa,'Study Group Finder','Web app to form subject-wise study groups and share notes.','Web',['react','node','mongodb','figma'],4,'Open',[[ka,'Designer']],'Hack-Nova 2026'),P(di,'Exam Stress Predictor','ML model that suggests healthier study schedules from survey data.','AI/ML',['python','ml','pandas','research'],3,'Open'),P(an,'Smart Hostel Energy Meter','IoT sensors tracking room-wise power usage.','IoT',['arduino','iot','c++','sensors'],4,'In Progress'),P(ar,'Campus Wi-Fi Awareness Report','Permission-based review of network habits with a student awareness guide.','Cybersecurity',['linux','networking','python','writing'],3,'Open',[[ro,'Tester']]),P(ka,'Club Poster Kit','Reusable poster and landing page templates for clubs.','Other',['figma','css','canva'],3,'Completed')];
+ const I=(type,title,cat,desc,off,loc,rep,hid)=>({id:id(),type,title,cat,desc,date:day(off),loc,rep:rep.id,hidden:hid||'',status:'Reported',removed:false});
+ const its=[I('lost','Blue lanyard with ID card','ID card','Lost near the library entrance.',-3,'Library',ro),I('found','ID card on blue lanyard','ID card','Found on the library stairs.',-2,'Library',di,'Cat sticker on the back'),I('lost','Black earbuds case','Electronics','Left in a classroom in Block 32.',-4,'Block 32',ka),I('found','Earbuds case in classroom','Electronics','Black charging case found on a desk.',-3,'Block 32',aa,'Initials KS under the lid'),I('lost','Brown leather wallet','Wallet','Lost around Uni Mall food court.',-1,'Uni Mall',an),I('found','Wallet near food court','Wallet','Brown leather wallet found near food court.',0,'Uni Mall',ar,'Movie ticket stub in first slot'),I('found','Data Structures textbook','Books','Found in a lab in Block 34.',-6,'Block 34',di,'Name on page 10')];
+ const E=(t,c,d,o,tm,v,g)=>({id:id(),title:t,cat:c,desc:d,date:day(o),time:tm,venue:v,org:g,link:''});
+ const evs=[E('CodeStorm 24-Hour Hackathon','Hackathon','Build a prototype in 24 hours. Teams of 2-4.',6,'10:00 AM','Block 34 Labs','Coding Club'),E('Innovate Campus Hackathon','Hackathon','Solve real campus problems with tech.',0,'9:00 AM','Innovation Hub','Innovation Cell'),E('Ethical Hacking Workshop','Workshop','Beginner session on safe labs and basic tools.',3,'2:00 PM','Block 32, Room 210','Cyber Club'),E('Rang Utsav Cultural Night','Cultural','Music, dance and drama by student clubs.',10,'6:00 PM','Open Air Auditorium','Cultural Committee'),E('Inter-Block Football Cup','Sports','Knockout football between blocks.',15,'4:30 PM','Main Ground','Sports Council'),E('Resume Clinic','Co-curricular','Get your resume reviewed.',21,'11:00 AM','Library Hall','Career Cell'),E('Cloud Basics Talk','Technical','Cloud fundamentals by a senior.',-10,'1:00 PM','Block 34, Room 105','Tech Society')];
+ return{sess:null,users:[ad,aa,di,ka,an,ro,ar],projects:ps,reqs:[{id:id(),p:ps[0].id,s:ro.id,msg:'I know HTML/CSS and want to learn React.',st:'Pending'}],items:its,claims:[],events:evs,regs:[{e:evs[0].id,u:aa.id},{e:evs[0].id,u:ka.id}],notifs:[]};
+}
+function load(){try{const r=localStorage.getItem('cc_db');return r?JSON.parse(r):null}catch(e){return null}}
+function save(){try{localStorage.setItem('cc_db',JSON.stringify(D))}catch(e){}}
+let D=load()||seed(),cur={},V={};
+const U=()=>D.users.find(u=>u.id===D.sess),UN=i=>(D.users.find(u=>u.id===i)||{name:'Removed user'}).name;
+const nf=(u,m)=>D.notifs.push({id:id(),u,msg:m,read:false});
+const st=e=>{const t=day(0);return e.date<t?'Completed':e.date===t?'Ongoing':'Upcoming'};
+function score(u,p){const hit=p.skills.filter(s=>u.skills.includes(s)),miss=p.skills.filter(s=>!u.skills.includes(s));return{hit,miss,pc:p.skills.length?Math.round(hit.length/p.skills.length*100):0}}
+const tok=s=>new Set(String(s).toLowerCase().match(/[a-z0-9]{3,}/g)||[]);
+// Possible matches: category 40 + location 20 + date within 7 days 20 + text overlap (Jaccard) 20
+function matches(it){const A=tok(it.title+' '+it.desc);
+ return D.items.filter(o=>o.type!==it.type&&!o.removed).map(o=>{let s=0,r=[];
+  if(o.cat===it.cat){s+=40;r.push('Same category +40')}
+  if(o.loc===it.loc){s+=20;r.push('Same location +20')}
+  if(Math.abs(new Date(o.date)-new Date(it.date))<=7*864e5){s+=20;r.push('Dates within 7 days +20')}
+  const B=tok(o.title+' '+o.desc),n=[...A].filter(x=>B.has(x)).length,un=new Set([...A,...B]).size,t=un?Math.round(n/un*20):0;
+  if(t){s+=t;r.push('Text similarity +'+t)}
+  return{o,s,r}}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,5)}
+const mask=s=>s.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g,'[email hidden]').replace(/\+?\d[\d\s-]{8,}\d/g,'[phone hidden]');
+function toast(m,e){const d=document.createElement('div');d.className='toast'+(e?' e':'');d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function go(r){if(location.hash==='#'+r)render();else location.hash=r}
+function op(r,k,v){cur[k]=v;go(r)}
+function flt(k,v){cur[k]=v;render()}
+function F(e,fn){e.preventDefault();fn(Object.fromEntries(new FormData(e.target)));return false}
+const head=(t,x='')=>`<div class="r" style="margin-bottom:8px"><h2 class="sp" style="margin:0">${t}</h2>${x}</div>`;
+const empty=t=>`<div class="c m" style="text-align:center">${t}</div>`;
+
+/* ---------- Auth ---------- */
+function login(f){const u=D.users.find(x=>x.email===f.email.trim().toLowerCase()&&x.pw===hp(f.password));if(!u)return toast('Invalid email or password',1);D.sess=u.id;save();go('home')}
+function demo(e,p){login({email:e+'@cc.test',password:p})}
+function reg(f){const em=f.email.trim().toLowerCase();if(f.name.trim().length<2)return toast('Enter your name',1);if(D.users.some(u=>u.email===em))return toast('Email already registered',1);
+ const u={id:id(),name:f.name.trim(),email:em,pw:hp(f.password),role:'student',branch:f.branch,year:+f.year,bio:'',skills:[],avail:'open',gh:''};D.users.push(u);D.sess=u.id;save();toast('Account created');go('home')}
+function logout(){D.sess=null;save();render()}
+function authView(){const L=cur.reg;return `<div style="max-width:380px;margin:0 auto;padding:24px 14px"><h1 style="color:var(--pr)">🎓 CampusConnect</h1><p class="m">Collaborate, find lost items, discover events. Demo prototype: data stays in your browser.</p>
+<form class="c" onsubmit="return F(event,${L?'reg':'login'})">${L?`<input name="name" placeholder="Full name" required><select name="branch">${opts(BR)}</select><select name="year">${[1,2,3,4].map(y=>`<option value="${y}">Year ${y}</option>`).join('')}</select>`:''}<input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Password (min 8 characters)" minlength="8" required><button class="b" style="width:100%;margin-top:6px">${L?'Register':'Log in'}</button><p class="m" style="text-align:center"><a href="#" onclick="cur.reg=!cur.reg;render();return false">${L?'Have an account? Log in':'New here? Create an account'}</a></p></form>
+<div class="c"><b>Demo logins</b><div class="r" style="margin-top:6px"><button class="b s" onclick="demo('aarav','student123')">Student</button><button class="b s" onclick="demo('admin','admin123')">Admin</button></div></div></div>`}
+
+/* ---------- Home ---------- */
+const evCard=e=>`<div class="c" style="cursor:pointer" onclick="op('event','eid','${e.id}')"><div class="r"><b class="sp">${esc(e.title)}</b>${T(st(e),st(e)==='Completed'?'':'ok')}</div><div class="m">${e.date} · ${esc(e.time)} · ${esc(e.venue)}</div>${T(e.cat)}</div>`;
+V.home=()=>{const ev=D.events.filter(e=>st(e)!=='Completed').sort((a,b)=>a.date<b.date?-1:1);
+ return `<h2>Hi, ${esc(U().name.split(' ')[0])} 👋</h2><div class="g">${[['projects','🤝','Collaborate','Find teammates and projects'],['lf','🔎','Lost & Found','Report or claim items'],['events','📅','Events','Hackathons and activities']].map(m=>`<div class="c" style="cursor:pointer" onclick="go('${m[0]}')"><div style="font-size:26px">${m[1]}</div><b>${m[2]}</b><div class="m">${m[3]}</div></div>`).join('')}</div>
+<h3>Next 3 events</h3>${ev.slice(0,3).map(evCard).join('')||empty('No upcoming events')}<h3>Hackathons</h3>${ev.filter(e=>e.cat==='Hackathon').map(evCard).join('')||empty('No hackathons right now')}`};
+
+/* ---------- Module A: Collaboration ---------- */
+function projCard(p){const s=score(U(),p);return `<div class="c" style="cursor:pointer" onclick="op('project','pid','${p.id}')"><div class="r"><b class="sp">${esc(p.title)}</b>${T(p.status,p.status==='Open'?'ok':'')}</div><div class="m">${esc(p.cat)} · by ${esc(UN(p.owner))} · team ${p.members.length}/${p.size}</div><div>${tags(p.skills)}</div><div class="m">Your match: ${s.pc}%</div><div class="bar"><i style="width:${s.pc}%"></i></div></div>`}
+V.projects=()=>{const q=(cur.q||'').toLowerCase(),c=cur.pc||'',s=cur.ps||'',k=(cur.sk||'').toLowerCase().trim();
+ const l=D.projects.filter(p=>(!q||(p.title+p.desc).toLowerCase().includes(q))&&(!c||p.cat===c)&&(!s||p.status===s)&&(!k||p.skills.some(x=>x.includes(k)))).sort((a,b)=>score(U(),b).pc-score(U(),a).pc);
+ return head('Projects',`<button class="b s" onclick="go('people')">Students</button><button class="b" onclick="go('newproj')">+ New</button>`)+`<input id="q" placeholder="Search projects" value="${esc(cur.q||'')}" oninput="flt('q',this.value)"><div class="r"><select id="pc" class="sp" onchange="flt('pc',this.value)">${opts(CATS,c,'All categories')}</select><select id="ps" class="sp" onchange="flt('ps',this.value)">${opts(['Open','In Progress','Completed'],s,'Any status')}</select></div><input id="sk" placeholder="Filter by skill (e.g. react)" value="${esc(cur.sk||'')}" oninput="flt('sk',this.value)"><p class="m">Sorted by how well your skills match. Projects below show your match score.</p>`+(l.map(projCard).join('')||empty('No projects found'))};
+V.people=()=>{const q=(cur.uq||'').toLowerCase(),b=cur.ub||'',y=cur.uy||'';
+ const l=D.users.filter(u=>u.role==='student'&&(!q||(u.name+u.skills.join(' ')).toLowerCase().includes(q))&&(!b||u.branch===b)&&(!y||String(u.year)===y));
+ return head('Students',`<button class="b s" onclick="go('projects')">Projects</button>`)+`<input id="uq" placeholder="Search by name or skill" value="${esc(cur.uq||'')}" oninput="flt('uq',this.value)"><div class="r"><select id="ub" class="sp" onchange="flt('ub',this.value)">${opts(BR,b,'All branches')}</select><select id="uy" class="sp" onchange="flt('uy',this.value)">${opts(['1','2','3','4'],y,'Any year')}</select></div>`+(l.map(u=>`<div class="c"><div class="r"><b class="sp">${esc(u.name)}</b>${T(u.avail==='open'?'Open to collaborate':'Busy',u.avail==='open'?'ok':'')}</div><div class="m">${esc(u.branch)} · Year ${u.year}</div><div>${tags(u.skills)}</div><p class="m">${esc(u.bio)}</p></div>`).join('')||empty('No students found'))};
+V.newproj=()=>head('New project')+`<form class="c" onsubmit="return F(event,addProj)"><input name="title" placeholder="Title" required maxlength="120"><textarea name="desc" rows="4" placeholder="Description" required></textarea><select name="cat">${opts(CATS)}</select><input name="skills" placeholder="Required skills, comma separated"><input name="size" type="number" min="1" max="20" value="4"><input name="hack" placeholder="Hackathon or competition (optional)"><button class="b">Publish project</button></form>`;
+function addProj(f){const p={id:id(),title:f.title,desc:f.desc,cat:f.cat,skills:parse(f.skills),size:+f.size||4,status:'Open',owner:D.sess,hack:f.hack,members:[{u:D.sess,role:'Owner'}]};D.projects.unshift(p);save();toast('Project created');op('project','pid',p.id)}
+V.project=()=>{const p=D.projects.find(x=>x.id===cur.pid);if(!p)return empty('Project not found');
+ const u=U(),s=score(u,p),own=p.owner===u.id||u.role==='admin',mem=p.members.some(m=>m.u===u.id),mine=D.reqs.find(r=>r.p===p.id&&r.s===u.id&&r.st==='Pending'),rq=D.reqs.filter(r=>r.p===p.id&&r.st==='Pending');
+ return `<button class="b s" onclick="go('projects')">← Back</button><div class="c" style="margin-top:10px"><div class="r"><h2 class="sp" style="margin:0">${esc(p.title)}</h2>${T(p.status,p.status==='Open'?'ok':'')}</div><div class="m">${esc(p.cat)} · by ${esc(UN(p.owner))} · team ${p.members.length}/${p.size}${p.hack?' · '+esc(p.hack):''}</div><p>${esc(p.desc)}</p><b>Required skills</b><div>${tags(p.skills)||'<span class="m">None listed</span>'}</div></div>
+<div class="c"><b>Your match: ${s.pc}%</b><div class="bar"><i style="width:${s.pc}%"></i></div><div class="m">Score = matching skills ÷ required skills × 100 = ${s.hit.length} ÷ ${p.skills.length} × 100</div><div>Matching: ${s.hit.map(x=>T(x,'ok')).join('')||'<span class="m">none</span>'}</div><div>Missing: ${s.miss.map(x=>T(x,'no')).join('')||'<span class="m">none</span>'}</div></div>
+<div class="c"><b>Team</b>${p.members.map(m=>`<div class="r" style="margin-top:6px"><span class="sp">${esc(UN(m.u))}</span>${m.role==='Owner'||!own?T(m.role):`<select style="width:auto" onchange="setRole('${p.id}','${m.u}',this.value)">${opts(ROLES,m.role)}</select><button class="b d" onclick="rmMember('${p.id}','${m.u}')">Remove</button>`}</div>`).join('')}</div>
+${!own&&!mem&&p.status==='Open'&&p.members.length<p.size?(mine?`<div class="c">Your request is pending. <button class="b s" onclick="reqSet('${mine.id}','Withdrawn')">Withdraw</button></div>`:`<form class="c" onsubmit="return F(event,f=>sendReq('${p.id}',f.msg))"><b>Ask to join</b><textarea name="msg" rows="2" maxlength="300" placeholder="Short message to the owner"></textarea><button class="b">Send request</button></form>`):''}
+${own?`<div class="c"><b>Pending requests</b>${rq.map(r=>`<div style="margin-top:6px"><b>${esc(UN(r.s))}</b> <span class="m">${esc(r.msg)}</span><div class="r"><button class="b o" onclick="reqSet('${r.id}','Accepted')">Accept</button><button class="b d" onclick="reqSet('${r.id}','Rejected')">Reject</button></div></div>`).join('')||'<span class="m"> none</span>'}</div><div class="r"><select style="width:auto" onchange="setStatus('${p.id}',this.value)">${opts(['Open','In Progress','Completed'],p.status)}</select><button class="b d" onclick="delProj('${p.id}')">Delete project</button></div>`:''}`};
+function sendReq(pid,msg){const p=D.projects.find(x=>x.id===pid);D.reqs.push({id:id(),p:pid,s:D.sess,msg:msg||'',st:'Pending'});nf(p.owner,UN(D.sess)+' wants to join "'+p.title+'"');save();toast('Request sent');render()}
+function reqSet(rid,s){const r=D.reqs.find(x=>x.id===rid),p=D.projects.find(x=>x.id===r.p);r.st=s;
+ if(s==='Accepted'&&!p.members.some(m=>m.u===r.s)){if(p.members.length>=p.size){r.st='Pending';return toast('Team is full',1)}p.members.push({u:r.s,role:'Developer'})}
+ if(s!=='Withdrawn')nf(r.s,'Your request for "'+p.title+'" was '+s.toLowerCase());save();render()}
+function setRole(pid,u,r){D.projects.find(x=>x.id===pid).members.find(m=>m.u===u).role=r;save()}
+function rmMember(pid,u){const p=D.projects.find(x=>x.id===pid);p.members=p.members.filter(m=>m.u!==u);save();render()}
+function setStatus(pid,s){D.projects.find(x=>x.id===pid).status=s;save();render()}
+function delProj(pid){D.projects=D.projects.filter(x=>x.id!==pid);D.reqs=D.reqs.filter(r=>r.p!==pid);save();toast('Project deleted');go('projects')}
+
+/* ---------- Module B: Lost & Found ---------- */
+V.lf=()=>{const q=(cur.lq||'').toLowerCase(),t=cur.lt||'',c=cur.lc||'',lo=cur.ll||'',s=cur.ls||'',a=cur.la||'',b=cur.lb||'';
+ const l=D.items.filter(i=>!i.removed&&(!q||(i.title+i.desc).toLowerCase().includes(q))&&(!t||i.type===t)&&(!c||i.cat===c)&&(!lo||i.loc===lo)&&(!s||i.status===s)&&(!a||i.date>=a)&&(!b||i.date<=b)).sort((x,y)=>x.date<y.date?1:-1);
+ return head('Lost & Found',`<button class="b" onclick="go('report')">+ Report</button>`)+`<input id="lq" placeholder="Search items" value="${esc(cur.lq||'')}" oninput="flt('lq',this.value)"><div class="r"><select id="lt" class="sp" onchange="flt('lt',this.value)"><option value="">Lost + Found</option><option value="lost"${t==='lost'?' selected':''}>Lost</option><option value="found"${t==='found'?' selected':''}>Found</option></select><select id="lc" class="sp" onchange="flt('lc',this.value)">${opts(ICAT,c,'All categories')}</select></div><div class="r"><select id="ll" class="sp" onchange="flt('ll',this.value)">${opts(LOCS,lo,'All locations')}</select><select id="ls" class="sp" onchange="flt('ls',this.value)">${opts(['Reported','Claim Requested','Verified','Returned','Closed'],s,'Any status')}</select></div><div class="r"><input id="la" class="sp" type="date" value="${a}" onchange="flt('la',this.value)"><input id="lb" class="sp" type="date" value="${b}" onchange="flt('lb',this.value)"></div>`+(l.map(i=>`<div class="c" style="cursor:pointer" onclick="op('item','iid','${i.id}')"><div class="r"><b class="sp">${esc(i.title)}</b>${T(i.type.toUpperCase(),i.type==='found'?'ok':'no')}</div><div class="m">${esc(i.cat)} · ${esc(i.loc)} · ${i.date}</div>${T(i.status)}</div>`).join('')||empty('No items match your filters'))};
+V.report=()=>head('Report an item')+`<form class="c" onsubmit="return F(event,addItem)"><select name="type"><option value="lost">I lost something</option><option value="found">I found something</option></select><input name="title" placeholder="Title (e.g. Black wallet)" required maxlength="120"><select name="cat">${opts(ICAT)}</select><select name="loc">${opts(LOCS)}</select><input name="date" type="date" value="${day(0)}" max="${day(0)}" required><textarea name="desc" rows="3" placeholder="Description (do NOT add phone numbers or emails)"></textarea><textarea name="hidden" rows="2" placeholder="FOUND items only: hidden verification detail (never shown publicly)"></textarea><button class="b">Submit report</button></form>`;
+function addItem(f){let d=f.desc||'';if(mask(d)!==d){toast('Contact details were masked. Use the private claim flow instead.',1);d=mask(d)}
+ const i={id:id(),type:f.type,title:mask(f.title),cat:f.cat,desc:d,date:f.date,loc:f.loc,rep:D.sess,hidden:f.type==='found'?f.hidden:'',status:'Reported',removed:false};D.items.unshift(i);save();op('item','iid',i.id)}
+V.item=()=>{const i=D.items.find(x=>x.id===cur.iid);if(!i||(i.removed&&U().role!=='admin'))return empty('Item not found');
+ const u=U(),mine=i.rep===u.id||u.role==='admin',cl=D.claims.filter(c=>c.item===i.id),my=cl.find(c=>c.by===u.id),ok=cl.find(c=>c.st==='Approved'),m=matches(i);
+ return `<button class="b s" onclick="go('lf')">← Back</button><div class="c" style="margin-top:10px"><div class="r"><h2 class="sp" style="margin:0">${esc(i.title)}</h2>${T(i.type.toUpperCase(),i.type==='found'?'ok':'no')}</div><div class="m">${esc(i.cat)} · ${esc(i.loc)} · ${i.date}</div><p>${esc(i.desc)||'<span class="m">No description</span>'}</p>${T(i.status)}${i.hidden&&mine?`<p class="m">🔒 Private verification detail (only reporter and admin): <b>${esc(i.hidden)}</b></p>`:''}</div>
+${ok&&(mine||(my&&my.st==='Approved'))?`<div class="c"><b>Claim verified. Contact details shared with both parties</b><div class="m">${mine?'Claimant: '+esc(UN(ok.by))+' · '+esc((D.users.find(x=>x.id===ok.by)||{}).email):'Reporter: '+esc(UN(i.rep))+' · '+esc((D.users.find(x=>x.id===i.rep)||{}).email)}</div></div>`:''}
+${!mine&&!my&&['Reported','Claim Requested'].includes(i.status)?`<form class="c" onsubmit="return F(event,f=>addClaim('${i.id}',f.proof))"><b>${i.type==='found'?'This is mine':'I found this'}</b><textarea name="proof" rows="2" required maxlength="300" placeholder="${i.type==='found'?'Proof: describe the hidden mark or contents':'Where did you find it? Describe it'}"></textarea><button class="b">Submit claim</button></form>`:''}
+${my?`<div class="c">Your claim: ${T(my.st)}</div>`:''}
+${mine?`<div class="c"><b>Claims</b>${cl.map(c=>`<div style="margin-top:6px"><b>${esc(UN(c.by))}</b> ${T(c.st)}<div class="m">${esc(c.proof)}</div>${c.st==='Pending'?`<div class="r"><button class="b o" onclick="claimSet('${c.id}','Approved')">Approve</button><button class="b d" onclick="claimSet('${c.id}','Rejected')">Reject</button></div>`:''}</div>`).join('')||'<span class="m"> none yet</span>'}</div><div class="r">${i.status==='Verified'?`<button class="b o" onclick="itemSt('${i.id}','Returned')">Mark returned</button>`:''}${i.status==='Returned'?`<button class="b" onclick="itemSt('${i.id}','Closed')">Close case</button>`:''}<button class="b d" onclick="delItem('${i.id}')">${u.role==='admin'?(i.removed?'Restore':'Remove post'):'Delete'}</button></div>`:''}
+<h3>Possible matches</h3><p class="m">Score: category 40 + location 20 + date within 7 days 20 + text similarity 20.</p>${m.map(x=>`<div class="c" style="cursor:pointer" onclick="op('item','iid','${x.o.id}')"><div class="r"><b class="sp">${esc(x.o.title)}</b><b>${x.s}/100</b></div><div class="bar"><i style="width:${x.s}%"></i></div><div class="m">${x.r.join(' · ')}</div></div>`).join('')||empty('No similar items yet')}`};
+function addClaim(iid,proof){const i=D.items.find(x=>x.id===iid);D.claims.push({id:id(),item:iid,by:D.sess,proof,st:'Pending'});if(i.status==='Reported')i.status='Claim Requested';nf(i.rep,'New claim on "'+i.title+'"');save();toast('Claim submitted');render()}
+function claimSet(cid,s){const c=D.claims.find(x=>x.id===cid),i=D.items.find(x=>x.id===c.item);c.st=s;
+ if(s==='Approved'){i.status='Verified';D.claims.forEach(o=>{if(o.item===i.id&&o.st==='Pending')o.st='Rejected'})}
+ else if(!D.claims.some(o=>o.item===i.id&&o.st==='Pending')&&i.status==='Claim Requested')i.status='Reported';
+ nf(c.by,'Your claim on "'+i.title+'" was '+s.toLowerCase());save();render()}
+function itemSt(iid,s){D.items.find(x=>x.id===iid).status=s;save();render()}
+function delItem(iid){const i=D.items.find(x=>x.id===iid);if(U().role==='admin'){i.removed=!i.removed}else{D.items=D.items.filter(x=>x.id!==iid);D.claims=D.claims.filter(c=>c.item!==iid)}save();toast('Done');go('lf')}
+
+/* ---------- Module C: Events ---------- */
+V.events=()=>{const q=(cur.eq||'').toLowerCase(),c=cur.ec||'',a=cur.ea||'',b=cur.eb||'',up=cur.up;
+ const l=D.events.filter(e=>(!q||(e.title+e.desc+e.org).toLowerCase().includes(q))&&(!c||e.cat===c)&&(!a||e.date>=a)&&(!b||e.date<=b)&&(!up||st(e)!=='Completed')).sort((x,y)=>x.date<y.date?-1:1);
+ let last='';return head('Events')+`<input id="eq" placeholder="Search events" value="${esc(cur.eq||'')}" oninput="flt('eq',this.value)"><select id="ec" onchange="flt('ec',this.value)">${opts(ECAT,c,'All categories')}</select><div class="r"><input id="ea" class="sp" type="date" value="${a}" onchange="flt('ea',this.value)"><input id="eb" class="sp" type="date" value="${b}" onchange="flt('eb',this.value)"></div><label class="m"><input id="up" type="checkbox"${up?' checked':''} onchange="flt('up',this.checked)"> Upcoming only</label>`+(l.map(e=>{const mo=new Date(e.date+'T00:00').toLocaleString('en',{month:'long',year:'numeric'}),h=mo!==last?`<h3>${mo}</h3>`:'';last=mo;return h+evCard(e)}).join('')||empty('No events found'))};
+V.event=()=>{const e=D.events.find(x=>x.id===cur.eid);if(!e)return empty('Event not found');const u=U(),n=D.regs.filter(r=>r.e===e.id).length,me=D.regs.some(r=>r.e===e.id&&r.u===u.id);
+ return `<button class="b s" onclick="go('events')">← Back</button><div class="c" style="margin-top:10px"><div class="r"><h2 class="sp" style="margin:0">${esc(e.title)}</h2>${T(st(e),st(e)==='Completed'?'':'ok')}</div><div class="m">${esc(e.cat)} · ${e.date} · ${esc(e.time)}<br>${esc(e.venue)} · ${esc(e.org)}</div><p>${esc(e.desc)}</p>${/^https?:\/\//.test(e.link)?`<p><a href="${esc(e.link)}" target="_blank" rel="noopener">Registration link</a></p>`:''}<p><b>${n}</b> registered</p>${st(e)==='Completed'?'<span class="m">This event has ended.</span>':me?`<button class="b s" onclick="regEv('${e.id}',0)">Cancel registration</button>`:`<button class="b" onclick="regEv('${e.id}',1)">Register / I'm interested</button>`}${u.role==='admin'?` <button class="b d" onclick="delEv('${e.id}')">Delete event</button>`:''}</div>`};
+function regEv(eid,on){const has=D.regs.some(r=>r.e===eid&&r.u===D.sess);if(on&&!has)D.regs.push({e:eid,u:D.sess});if(!on)D.regs=D.regs.filter(r=>!(r.e===eid&&r.u===D.sess));save();toast(on?'Registered':'Registration cancelled');render()}
+function delEv(eid){D.events=D.events.filter(e=>e.id!==eid);D.regs=D.regs.filter(r=>r.e!==eid);save();go('events')}
+function addEv(f){const l=f.link.trim();D.events.push({id:id(),title:f.title,cat:f.cat,desc:f.desc,date:f.date,time:f.time,venue:f.venue,org:f.org,link:/^https?:\/\//.test(l)?l:''});save();toast('Event added');render()}
+
+/* ---------- Me / Notifications / Admin ---------- */
+V.me=()=>{const u=U(),sec=(t,b)=>`<div class="c"><b>${t}</b>${b||'<div class="m">Nothing here yet</div>'}</div>`,link=(r,k,v,t,x='')=>`<div class="r" style="margin-top:6px;cursor:pointer" onclick="op('${r}','${k}','${v}')"><span class="sp">${esc(t)}</span>${x}</div>`;
+ const mine=D.projects.filter(p=>p.owner===u.id),joined=D.projects.filter(p=>p.owner!==u.id&&p.members.some(m=>m.u===u.id)),sent=D.reqs.filter(r=>r.s===u.id),recv=D.reqs.filter(r=>D.projects.find(p=>p.id===r.p&&p.owner===u.id)),reps=D.items.filter(i=>i.rep===u.id),cls=D.claims.filter(c=>c.by===u.id),myev=D.events.filter(e=>D.regs.some(r=>r.e===e.id&&r.u===u.id));
+ return head('My space',`<button class="b s" onclick="go('notif')">🔔 Alerts</button>`)+`<form class="c" onsubmit="return F(event,saveProf)"><b>${esc(u.name)}</b> <span class="m">${esc(u.email)} · ${u.role}</span><textarea name="bio" rows="2" placeholder="Bio">${esc(u.bio)}</textarea><input name="skills" placeholder="Skills, comma separated" value="${esc(u.skills.join(', '))}"><div class="r"><select name="branch" class="sp">${opts(BR,u.branch)}</select><select name="year" class="sp">${[1,2,3,4].map(y=>`<option value="${y}"${u.year===y?' selected':''}>Year ${y}</option>`).join('')}</select><select name="avail" class="sp"><option value="open"${u.avail==='open'?' selected':''}>Open to collaborate</option><option value="busy"${u.avail==='busy'?' selected':''}>Busy</option></select></div><button class="b">Save profile</button></form>`
+ +sec('My projects',mine.map(p=>link('project','pid',p.id,p.title,T(p.status))).join(''))+sec('Projects I joined',joined.map(p=>link('project','pid',p.id,p.title,T(p.status))).join(''))
+ +sec('Requests sent',sent.map(r=>`<div class="r" style="margin-top:6px"><span class="sp">${esc((D.projects.find(p=>p.id===r.p)||{}).title)}</span>${T(r.st,r.st==='Accepted'?'ok':r.st==='Rejected'?'no':'')}${r.st==='Pending'?`<button class="b s" onclick="reqSet('${r.id}','Withdrawn')">Withdraw</button>`:''}</div>`).join(''))
+ +sec('Requests received',recv.map(r=>`<div style="margin-top:6px"><b>${esc(UN(r.s))}</b> → ${esc((D.projects.find(p=>p.id===r.p)||{}).title)} ${T(r.st)}${r.st==='Pending'?`<div class="r"><button class="b o" onclick="reqSet('${r.id}','Accepted')">Accept</button><button class="b d" onclick="reqSet('${r.id}','Rejected')">Reject</button></div>`:''}</div>`).join(''))
+ +sec('My reports',reps.map(i=>link('item','iid',i.id,i.title,T(i.status))).join(''))+sec('My claims',cls.map(c=>link('item','iid',c.item,(D.items.find(i=>i.id===c.item)||{}).title,T(c.st))).join(''))+sec('My events',myev.map(e=>link('event','eid',e.id,e.title,T(e.date))).join(''))};
+function saveProf(f){const u=U();Object.assign(u,{bio:f.bio,skills:parse(f.skills),branch:f.branch,year:+f.year,avail:f.avail});save();toast('Profile saved');render()}
+V.notif=()=>{const l=D.notifs.filter(n=>n.u===D.sess).reverse();const h=head('Notifications')+(l.map(n=>`<div class="c">${n.read?'':'🔵 '}${esc(n.msg)}</div>`).join('')||empty('No notifications'));l.forEach(n=>n.read=true);save();return h};
+V.admin=()=>{const u=U();if(u.role!=='admin')return empty('Admins only');
+ const cd=(n,t)=>`<div class="c"><div style="font-size:22px;font-weight:700">${n}</div><div class="m">${t}</div></div>`;
+ return head('Admin')+`<div class="g">${cd(D.users.length,'Users')}${cd(D.projects.length,'Projects')}${cd(D.items.length,'L&F items')}${cd(D.claims.filter(c=>c.st==='Pending').length,'Pending claims')}${cd(D.events.length,'Events')}</div>
+<div class="c"><b>Items</b>${D.items.map(i=>`<div class="r" style="margin-top:6px"><span class="sp" style="cursor:pointer" onclick="op('item','iid','${i.id}')">${esc(i.title)} ${i.removed?T('removed','no'):T(i.status)}</span><button class="b s" onclick="delItem('${i.id}')">${i.removed?'Restore':'Remove'}</button></div>`).join('')}</div>
+<div class="c"><b>Users</b>${D.users.filter(x=>x.role!=='admin').map(x=>`<div class="r" style="margin-top:6px"><span class="sp">${esc(x.name)}</span><button class="b d" onclick="delUser('${x.id}')">Remove</button></div>`).join('')}</div>
+<form class="c" onsubmit="return F(event,addEv)"><b>Add event</b><input name="title" placeholder="Title" required><select name="cat">${opts(ECAT)}</select><input name="date" type="date" required><input name="time" placeholder="Time, e.g. 5:00 PM"><input name="venue" placeholder="Venue" required><input name="org" placeholder="Organizer / club" required><input name="link" placeholder="Registration link (optional)"><textarea name="desc" rows="2" placeholder="Description"></textarea><button class="b">Create event</button></form>`};
+function delUser(uid){D.users=D.users.filter(x=>x.id!==uid);D.projects=D.projects.filter(p=>p.owner!==uid);D.projects.forEach(p=>p.members=p.members.filter(m=>m.u!==uid));D.items=D.items.filter(i=>i.rep!==uid);D.regs=D.regs.filter(r=>r.u!==uid);save();render()}
+
+/* ---------- Shell / router ---------- */
+function toggleTheme(){const r=document.documentElement,d=r.dataset.theme==='dark'||(!r.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);r.dataset.theme=d?'light':'dark'}
+function render(){
+ const a=document.activeElement,fid=a&&a.id,pos=a&&a.selectionStart;
+ const u=U();if(!u){$('#app').innerHTML=authView();return}
+ let r=location.hash.slice(1)||'home';if(!V[r])r='home';
+ const grp={project:'projects',newproj:'projects',people:'projects',item:'lf',report:'lf',event:'events',notif:'me'}[r]||r;
+ const nav=[['home','🏠','Home'],['projects','🤝','Collab'],['lf','🔎','Lost/Found'],['events','📅','Events'],['me','👤','Me']];if(u.role==='admin')nav.push(['admin','⚙️','Admin']);
+ const un=D.notifs.filter(n=>n.u===u.id&&!n.read).length;
+ const body=V[r]();
+ $('#app').innerHTML=`<header><h1>🎓 CampusConnect</h1><button class="b s" onclick="go('notif')">🔔${un?' '+un:''}</button><button class="b s" onclick="toggleTheme()">🌓</button><button class="b s" onclick="logout()">Log out</button></header><main>${body}</main><nav>${nav.map(n=>`<a class="${grp===n[0]?'on':''}" onclick="go('${n[0]}')"><b>${n[1]}</b>${n[2]}</a>`).join('')}</nav>`;
+ if(fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(_){}}}
+}
+addEventListener('hashchange',()=>{window.scrollTo(0,0);render()});
+save();render();
+</script>
+</body>
+</html>
